@@ -19,22 +19,25 @@ jobs:
         run: |
           git clone https://github.com/henrypp/routine.git routine
           Set-Location routine
-          $commit = $null
-          foreach ($c in (git rev-list --max-count=200 HEAD)) {
-            $hit = git grep -l "_r_button_setcheck" $c -- src/ 2>$null
-            if ($hit) {
-              $commit = $c
+          $commits = git log -S "_r_button_setcheck" --format="%H"
+          $found = $null
+          foreach ($c in $commits) {
+            if (git grep -l "_r_button_setcheck" $c -- src/ 2>$null) {
+              $found = $c
+              break
+            }
+            if (git grep -l "_r_button_setcheck" "$c~1" -- src/ 2>$null) {
+              $found = "$c~1"
               break
             }
           }
-          if ($commit) {
-            Write-Host "Using routine commit: $commit"
-            git checkout -f $commit
-          } else {
-            Write-Host "Could not find matching routine commit. Recent commits:"
-            git log --oneline -n 15
+          if (-not $found) {
+            Write-Host "Could not find _r_button_setcheck in routine history."
             exit 1
           }
+          $resolved = git rev-parse $found
+          Write-Host "Using routine commit: $resolved"
+          git checkout -f $resolved
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
