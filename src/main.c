@@ -291,13 +291,25 @@ BOOLEAN _app_isprocessinlist (
 	return FALSE;
 }
 
+typedef struct _APP_SYSTEM_MEMORY_LIST_INFORMATION
+{
+	ULONG_PTR ZeroPageCount;
+	ULONG_PTR FreePageCount;
+	ULONG_PTR ModifiedPageCount;
+	ULONG_PTR ModifiedNoWritePageCount;
+	ULONG_PTR BadPageCount;
+	ULONG_PTR PageCountByPriority[8];
+	ULONG_PTR RepurposedPagesByPriority[8];
+	ULONG_PTR ModifiedPageCountPageFile;
+} APP_SYSTEM_MEMORY_LIST_INFORMATION, *PAPP_SYSTEM_MEMORY_LIST_INFORMATION;
+
 BOOLEAN _app_getstandbyinfo (
 	_Out_ PULONG64 free_bytes,
 	_Out_ PULONG64 standby_bytes,
 	_Out_ PULONG64 modified_bytes
 )
 {
-	SYSTEM_MEMORY_LIST_INFORMATION mem_list = {0};
+	APP_SYSTEM_MEMORY_LIST_INFORMATION mem_list = {0};
 	SYSTEM_INFO sys_info = {0};
 	ULONG64 standby_pages = 0;
 	NTSTATUS status;
@@ -802,12 +814,14 @@ VOID _app_memoryclean (
 	}
 
 	if (mask == 0)
+	{
 		mask = _r_config_getulong (L"ReductMask2", REDUCT_MASK_DEFAULT, NULL);
 
-	if (src == SOURCE_AUTO)
-	{
-		if (!_r_config_getboolean (L"IsAllowStandbyListCleanup", FALSE, NULL))
-			mask &= ~REDUCT_MASK_FREEZES; // exclude freezes from autoclean feature ;)
+		if (src == SOURCE_AUTO)
+		{
+			if (!_r_config_getboolean (L"IsAllowStandbyListCleanup", FALSE, NULL))
+				mask &= ~REDUCT_MASK_FREEZES; // exclude freezes from autoclean feature ;)
+		}
 	}
 
 	if (src == SOURCE_MANUAL)

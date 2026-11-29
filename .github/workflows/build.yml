@@ -14,11 +14,27 @@ jobs:
         with:
           path: memreduct
 
-      - name: Checkout routine library
-        uses: actions/checkout@v4
-        with:
-          repository: henrypp/routine
-          path: routine
+      - name: Checkout routine library (matching branch)
+        shell: pwsh
+        run: |
+          git clone https://github.com/henrypp/routine.git routine
+          Set-Location routine
+          $found = $false
+          foreach ($b in (git branch -r | ForEach-Object { $_.Trim() } | Where-Object { $_ -notmatch '->' })) {
+            git checkout -f $b | Out-Null
+            if (Test-Path "src\routine.h") {
+              if (Select-String -Path "src\routine.h" -Pattern "_r_button_setcheck" -Quiet) {
+                Write-Host "Using routine branch: $b"
+                $found = $true
+                break
+              }
+            }
+          }
+          if (-not $found) {
+            Write-Host "Could not find matching routine branch. Available branches:"
+            git branch -a
+            exit 1
+          }
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
