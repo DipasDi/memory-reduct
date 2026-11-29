@@ -14,30 +14,11 @@ jobs:
         with:
           path: memreduct
 
-      - name: Checkout routine library (matching commit)
-        shell: pwsh
-        run: |
-          git clone https://github.com/henrypp/routine.git routine
-          Set-Location routine
-          $commits = git log -S "_r_button_setcheck" --format="%H"
-          $found = $null
-          foreach ($c in $commits) {
-            if (git grep -l "_r_button_setcheck" $c -- src/ 2>$null) {
-              $found = $c
-              break
-            }
-            if (git grep -l "_r_button_setcheck" "$c~1" -- src/ 2>$null) {
-              $found = "$c~1"
-              break
-            }
-          }
-          if (-not $found) {
-            Write-Host "Could not find _r_button_setcheck in routine history."
-            exit 1
-          }
-          $resolved = git rev-parse $found
-          Write-Host "Using routine commit: $resolved"
-          git checkout -f $resolved
+      - name: Checkout routine library
+        uses: actions/checkout@v4
+        with:
+          repository: henrypp/routine
+          path: routine
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
