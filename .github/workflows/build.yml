@@ -14,25 +14,25 @@ jobs:
         with:
           path: memreduct
 
-      - name: Checkout routine library (matching branch)
+      - name: Checkout routine library (matching commit)
         shell: pwsh
         run: |
           git clone https://github.com/henrypp/routine.git routine
           Set-Location routine
-          $found = $false
-          foreach ($b in (git branch -r | ForEach-Object { $_.Trim() } | Where-Object { $_ -notmatch '->' })) {
-            git checkout -f $b | Out-Null
-            if (Test-Path "src\routine.h") {
-              if (Select-String -Path "src\routine.h" -Pattern "_r_button_setcheck" -Quiet) {
-                Write-Host "Using routine branch: $b"
-                $found = $true
-                break
-              }
+          $commit = $null
+          foreach ($c in (git rev-list --max-count=200 HEAD)) {
+            $hit = git grep -l "_r_button_setcheck" $c -- src/ 2>$null
+            if ($hit) {
+              $commit = $c
+              break
             }
           }
-          if (-not $found) {
-            Write-Host "Could not find matching routine branch. Available branches:"
-            git branch -a
+          if ($commit) {
+            Write-Host "Using routine commit: $commit"
+            git checkout -f $commit
+          } else {
+            Write-Host "Could not find matching routine commit. Recent commits:"
+            git log --oneline -n 15
             exit 1
           }
 
